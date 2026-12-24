@@ -1,0 +1,9 @@
+node_modules
+dist
+.superpowers
+shots
+*.log
+docs/superpowers
+CLAUDE.md
+.claude/
+test-results
