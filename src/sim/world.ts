@@ -198,6 +198,7 @@ export class World {
   /** `atBoss` skips the waves: the checkpoint after losing to a boss. */
   start(atBoss = false): void {
     this.status = 'fight';
+    this.hold = false; // an intro may have frozen everyone to talk
     if (atBoss) this.waveIndex = this.level.waves.length - 1;
   }
 

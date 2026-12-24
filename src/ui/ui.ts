@@ -232,6 +232,7 @@ export class Ui {
       const finish = () => {
         clearInterval(typing);
         removeEventListener('keydown', key, true);
+        removeEventListener('click', click, true);
         box.remove();
         done();
       };
@@ -272,8 +273,15 @@ export class Ui {
           if (!e.repeat) next();
         }
       };
+      // a click anywhere moves on, not just one on the box
+      const click = (e: MouseEvent) => {
+        if (this.sheet) return;
+        const b = (e.target as Element).closest?.('button, a');
+        if (!b) next();
+        else if (box.contains(b)) finish();
+      };
       addEventListener('keydown', key, true);
-      box.onclick = (e) => ((e.target as HTMLElement).closest('button') ? finish() : next());
+      addEventListener('click', click, true);
       this.root.append(box);
       next();
     });

@@ -72,3 +72,13 @@ describe('battle rules', () => {
     expect(w.status).toBe('lost');
   });
 });
+
+describe('starting a fight', () => {
+  it('unfreezes the world after a speech brought people on stage', () => {
+    const w = new World(0);
+    w.hold = true;
+    w.start();
+    for (let i = 0; i < 60 * 8; i++) w.step(1 / 60, idleControl());
+    expect(w.enemies.length).toBeGreaterThan(0);
+  });
+});

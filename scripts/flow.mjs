@@ -51,19 +51,34 @@ const open = async (size) => {
   return page;
 };
 const skip = async (page) => { await page.waitForSelector('.talk', { timeout: 40000 }); await page.click('.talk .next button'); };
-const campaign = async () => {
+// Read a speech to the end the way a player does. Skipping hides bugs in what the lines set up.
+const read = async (page, how) => {
+  await page.waitForSelector('.talk', { timeout: 40000 });
+  const box = await page.$('.talk');
+  for (let i = 0; i < 80 && (await box.evaluate((e) => e.isConnected)); i++) {
+    if (how === 'space') await page.keyboard.press('Space');
+    else await page.mouse.click(480, 150);
+    await page.waitForTimeout(30);
+  }
+  if (await box.evaluate((e) => e.isConnected)) throw new Error('speech never ended: ' + how);
+};
+// The campaign is split so the parts can run side by side; later parts resume from a save.
+const campaign = async (from, to) => {
   const p = await open();
-  await p.click('text=Wake up');
-  for (let i = 0; i < 5; i++) {
-    await skip(p);
-    await skip(p); // the boss speech
-    await skip(p); // parting words
+  if (from === 0) await p.click('text=Wake up');
+  else await p.evaluate((l) => { const g = window.__game; g.save.level = l; void g.level(l); }, from);
+  for (let i = from; i <= to; i++) {
+    const how = i % 2 ? 'click' : 'space';
+    await read(p, how);
+    await read(p, how); // the boss speech
+    await read(p, how); // parting words
     if (i < 4) {
       await p.waitForSelector('.card');
       console.log(`level ${i + 1} cleared, score`, await p.textContent('.stats b'));
       await p.locator('.card').nth(i % 3).click();
     }
   }
+  if (to < 4) return;
   await p.click('text=Pull your own plug');
   await p.waitForSelector('.talk');
   await skip(p);
@@ -121,7 +136,7 @@ const extras = async () => {
   await p.waitForFunction(() => window.__game.world.waveIndex >= 5, null, { timeout: 40000 });
   console.log('overtime reached shift', await p.evaluate(() => window.__game.world.waveIndex + 1));
 };
-await Promise.all([campaign(), extras()].map((x) => x.catch((e) => { bad++; console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); })));
+await Promise.all([campaign(0, 1), campaign(2, 3), campaign(4, 4), extras()].map((x) => x.catch((e) => { bad++; console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); })));
 await browser.close();
 console.log(bad ? `${bad} problem(s)` : 'flow ok');
 process.exit(bad ? 1 : 0);
