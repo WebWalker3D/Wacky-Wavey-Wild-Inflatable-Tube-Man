@@ -220,13 +220,13 @@ export class Tube {
   }
 
   /** Let go of the held air. Returns the charge that was released. */
-  private release(inp: TubeInput): number {
+  private release(): number {
     const c = this.charge;
     this.charge = 0;
     if (c < 0.12) return 0;
     this.burst = Math.max(this.burst, 0.45 + 0.55 * c);
     // The pressure front reaches the whole tube at once and kicks it off the ground.
-    const { p, q } = this;
+    const { q } = this;
     const kick = (6 + 9 * c) * TUBE_DT;
     for (let i = 2; i < BODY; i++) {
       this.press[i] = Math.max(this.press[i]!, 0.75);
@@ -240,8 +240,6 @@ export class Tube {
         q[o + 1] = q[o + 1]! - kick * (j / ARM);
       }
     }
-    void inp;
-    void p;
     return c;
   }
 
@@ -260,7 +258,7 @@ export class Tube {
       this.charge = Math.min(1, this.charge + dt / 0.75);
       this.supply += (0.02 - this.supply) * Math.min(1, dt * 14);
     } else {
-      if (this.charge > 0) blast = this.release(inp);
+      if (this.charge > 0) blast = this.release();
       const want = (1 + this.burst * 1.1 + (inp.wacky ? 0.45 : 0)) * (1 - this.tear * 0.4);
       this.supply += (want - this.supply) * Math.min(1, dt * 22);
     }

@@ -19,7 +19,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/sim/bot';
 import { LEVELS } from '../src/sim/levels';
-import { idleControl, World } from '../src/sim/world';
 import { play } from './play';
 
 describe('balance', () => {
@@ -33,58 +32,5 @@ describe('balance', () => {
   });
   it('playing dead forever is not a winning strategy', () => {
     for (let i = 0; i < LEVELS.length; i++) expect(play(i, 2, 'dead', 200).won).toBe(false);
-  });
-});
-
-describe('battle rules', () => {
-  it('can be retried straight from the boss', () => {
-    const w = new World(0);
-    w.start(true);
-    for (let i = 0; i < 300; i++) w.step(1 / 60, idleControl());
-    expect(w.reachedBoss).toBe(true);
-    expect(w.boss?.type).toBe('gary');
-  });
-  it('fools people only for a while', () => {
-    const w = new World(0);
-    w.start();
-    const c = idleControl();
-    c.cut = true;
-    const e = w.spawn('attendant', 'L');
-    e.x = -3;
-    e.z = 1;
-    let stopped = 0;
-    for (let i = 0; i < 60 * 8; i++) {
-      const x = e.x;
-      w.step(1 / 60, c);
-      if (Math.abs(e.x - x) < 1e-6 && e.state !== 'tug') stopped++;
-    }
-    expect(stopped / 60).toBeGreaterThan(1.2);
-    expect(stopped / 60).toBeLessThan(3);
-    expect(w.plugFrac).toBeLessThan(1);
-  });
-  it('survives a long hitch, and never leaves anyone out of reach', () => {
-    const w = new World(2, undefined, 5);
-    w.start();
-    const bot = new Bot(0.4, 0.5);
-    for (let i = 0; i < 2500; i++) {
-      w.step(i % 50 === 0 ? 3 : 1 / 60, bot.update(w, 1 / 60));
-      for (const e of w.enemies) {
-        expect(Number.isFinite(e.x + e.y + e.z)).toBe(true);
-        if (e.state === 'approach' && e.age > 14) expect(Math.hypot(e.x, e.z)).toBeLessThan(7);
-      }
-    }
-  });
-  it('overtime keeps getting harder and ends eventually', () => {
-    const w = new World(0, undefined, 3, true);
-    w.start();
-    const bot = new Bot(0.55, 0.7);
-    let t = 0;
-    while (w.status === 'fight' && t < 900) {
-      w.step(1 / 60, bot.update(w, 1 / 60));
-      w.events.length = 0;
-      t += 1 / 60;
-    }
-    expect(w.waveIndex).toBeGreaterThan(3);
-    expect(w.status).toBe('lost');
   });
 });

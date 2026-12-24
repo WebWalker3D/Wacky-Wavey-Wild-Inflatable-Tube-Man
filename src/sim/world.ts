@@ -115,6 +115,8 @@ export const RIVAL_X = 5.7;
 export const RIVAL_Z = -0.9;
 export const RIVAL_HP = 1150;
 const ENTRY = 12.5;
+/** Bosses always look like themselves. */
+const BOSS_LOOK: Partial<Record<EnemyType, number>> = { gary: 31, brenda: 66, sterling: 56, ceo: 83 };
 
 export class World {
   readonly level: LevelDef;
@@ -144,6 +146,8 @@ export class World {
   tugging = 0;
   wind: Vec3 = { x: 0, y: 0, z: 0 };
   status: 'ready' | 'fight' | 'clear' | 'lost' = 'ready';
+  /** While someone is making a speech, everybody waits politely. */
+  hold = false;
   /** Smoothed cord points as x, z pairs. */
   readonly cord: Float64Array;
   private queue: { type: EnemyType; from: Side; at: number }[] = [];
@@ -245,17 +249,24 @@ export class World {
     tube.tear = Math.max(0, tube.tear - dt / 5);
     this.heavy = Math.max(0, this.heavy - dt * 0.13);
     const blast = tube.step(inp);
-    if (blast > 0 && this.status === 'fight') this.doBlast(blast);
+    if (blast > 0 && this.status === 'fight' && !this.hold) this.doBlast(blast);
     this.wind.x = this.wind.y = this.wind.z = 0;
 
     if (this.comboT > 0) {
       this.comboT -= dt;
       if (this.comboT <= 0) this.combo = 0;
     }
-    if (this.status === 'fight') this.director(dt);
+    if (this.status === 'fight' && !this.hold) this.director(dt);
     this.tugging = 0;
-    for (const e of this.enemies) this.updateEnemy(e, dt);
-    if (this.status === 'fight') {
+    for (const e of this.enemies) {
+      if (this.hold && e.state !== 'ko') {
+        e.age += dt;
+        e.pace = 0;
+        e.anim = e.vehicle === 'chute' ? 'chute' : e.vehicle !== 'none' ? 'sit' : 'talk';
+        this.poseEnemy(e);
+      } else this.updateEnemy(e, dt);
+    }
+    if (this.status === 'fight' && !this.hold) {
       this.contacts();
       this.updatePlug(dt);
     }
@@ -377,8 +388,9 @@ export class World {
       z = Math.sin(a) * r * 0.7 + 0.6;
       y = 11;
     }
+    const roll = rng.int(0, 999);
     const e: Enemy = {
-      id: this.nextId++, type, def, look: rng.int(0, 999), x, y, z, yaw: Math.atan2(-x, -z), kx: 0, kz: 0, hp: def.hp,
+      id: this.nextId++, type, def, look: BOSS_LOOK[type] ?? roll, x, y, z, yaw: Math.atan2(-x, -z), kx: 0, kz: 0, hp: def.hp,
       state: side === 'S' ? 'air' : cart ? 'drive' : 'approach', t: 0, phase: rng.range(0, 6), age: 0,
       joints: new Float64Array(JOINTS * 3), prev: new Float64Array(JOINTS * 3),
       grab: rng.range(0.22, 0.97), hitCd: 0, shield: def.shield ?? 0, fooled: 0, poise: 0, shots: 0,
@@ -1061,7 +1073,7 @@ export class World {
     r.hitCd -= dt;
     if (!this.bossUp || r.state === 'down') return;
     const bx = RIVAL_X;
-    if (this.status !== 'fight') {
+    if (this.status !== 'fight' || this.hold) {
       c.fold = 0;
       c.up = { x: bx, y: 8, z: RIVAL_Z };
       return;
