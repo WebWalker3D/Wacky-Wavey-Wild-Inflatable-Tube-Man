@@ -11,6 +11,8 @@ and whoever is sitting at the head of the boardroom table. There are two endings
 
 ## Play
 
+**[Play it in your browser](https://webwalker3d.github.io/Wacky-Wavey-Wild-Inflatable-Tube-Man/)**, or run it yourself:
+
 ```sh
 npm install
 npm run dev      # then open http://127.0.0.1:5173
