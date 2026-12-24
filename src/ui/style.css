@@ -130,7 +130,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .plug { width: calc(100vw - 260px); min-width: 130px; } .plug p { font-size: 13px; }
   .talk .box { font-size: 19px; padding: 20px 18px 14px; min-height: 96px; } .talk .name { font-size: 18px; }
   .cards { grid-template-columns: 1fr; gap: 12px; } .card h3 { font-size: 25px; padding: 12px 14px 4px; } .card p { font-size: 17px; padding: 0 14px 14px; } .card .tag { padding: 5px 14px; }
-  .sheet { place-items: start center; } .hint { top: 176px; font-size: 16px; }
+  .sheet { place-items: start center; } .hint { font-size: 16px; }
   .btn { font-size: 21px; padding: 12px 18px 14px; } .bubble { font-size: 14px; max-width: 170px; }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -138,3 +138,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .logo .l1, .logo .l2, .logo .l3 { font-size: 21vw; } .logo .l4 { font-size: 7.4vw; }
 }
 @media (prefers-reduced-motion: reduce) { .logo b, .wackybtn.ready, .plug.bad { animation: none; } }
+/* Hints stay out of the fight: under the score on wide screens, in the empty ground on tall ones. */
+.hint { left: 24px; top: 112px; bottom: auto; transform: none; width: 250px; max-width: 250px; text-align: left; }
+@media (max-aspect-ratio: 1/1) {
+  .hint { left: 5vw; right: 5vw; top: auto; bottom: 150px; width: auto; max-width: none; text-align: center; }
+}
